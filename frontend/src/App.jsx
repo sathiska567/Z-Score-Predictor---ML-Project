@@ -12,6 +12,7 @@ import YearPills from "./components/YearPills";
 import { C } from "./constants/colors";
 import { API_BASE } from "./services/api";
 import Chip from "./components/Chip";
+import ShapExplanation from "./components/ShapExplanation";
 
 export default function App() {
   const [opts, setOpts] = useState({ district: [], university: [], course: [], stream: [], exam_years: [] });
@@ -34,9 +35,7 @@ export default function App() {
       });
   }, []);
 
-  // Add this function inside your App component
   const fetchIntake = async (university, course) => {
-    // Only fetch if BOTH are selected
     if (!university || !course) {
       setIntake(null);
       setIntakeSource("");
@@ -52,11 +51,11 @@ export default function App() {
       const data = await res.json();
 
       if (data.error) {
-        setIntake(150);   // fallback
+        setIntake(150);   
         setIntakeSource("default");
       } else {
         setIntake(data.intake);
-        setIntakeSource(data.source);  // "dataset" or "default"
+        setIntakeSource(data.source);  
       }
     } catch {
       setIntake(150);
@@ -70,40 +69,29 @@ export default function App() {
   const allFilled = Object.values(form).every(v => v !== "" && v !== null);
 
   const predict = async () => {
-    if (!allFilled) {
-      setError("Please fill in all fields.");
-      return;
-    }
-
-    setError("");
-    setLoading(true);
-    setResult(null);
-
+    if (!allFilled) { setError("Please fill in all fields."); return; }
+    setError(""); setLoading(true); setResult(null);
     try {
-      const res = await fetch(`${API_BASE}/predict`, {
+      const res = await fetch(`${API_BASE}/predict-explain`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
           exam_year: parseInt(form.exam_year),
-          intake: intake || 150,
+          intake: parseFloat(intake),
         }),
       });
-
       const data = await res.json();
-
       if (data.error) setError(data.error);
       else setResult(data);
-
     } catch {
-      setError("Prediction failed. Is Flask running?");
-    } finally {
-      setLoading(false);
-    }
+      setError("Prediction failed. Is Flask running on port 5000?");
+    } finally { setLoading(false); }
   };
 
+
   const reset = () => {
-    setForm({ exam_year: "", district: "", university: "", course: "", stream: ""});
+    setForm({ exam_year: "", district: "", university: "", course: "", stream: "" });
     setIntake(null);
     setResult(null);
     setError("");
@@ -341,6 +329,16 @@ export default function App() {
                 Always verify with the official UGC publication before making decisions.
               </div>
 
+              {/* SHAP EXPLANATION — below result card */}
+              {result.shap_explanation && (
+                <ShapExplanation
+                  explanation={result.shap_explanation}
+                  baseValue={result.base_value}
+                  prediction={result.predicted_zscore}
+                  totalPush={result.total_push}
+                />
+              )}
+
               <button onClick={reset} style={{
                 width: "100%", padding: "11px", borderRadius: 10, fontFamily: "inherit",
                 border: `1px solid ${C.border}`, background: "transparent", color: C.muted,
@@ -353,8 +351,7 @@ export default function App() {
 
           {/* FOOTER */}
           <div style={{ textAlign: "center", color: C.muted, fontSize: 12, marginTop: 40, lineHeight: 2 }}>
-            MSc AI Assignment · LightGBM Regression · UGC Sri Lanka 2020–2025<br />
-            <span style={{ color: `${C.accent}70` }}>React ↔ Flask ↔ LightGBM</span>
+            ML Cutoff Marks Predictor · LightGBM Regression · UGC Sri Lanka 2020–2025<br />
           </div>
 
         </div>
